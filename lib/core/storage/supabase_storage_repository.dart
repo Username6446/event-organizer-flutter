@@ -16,12 +16,11 @@ import 'storage_repository.dart';
 class SupabaseStorageRepository implements StorageRepository {
   SupabaseStorageRepository({
     required String projectUrl,
-    required String anonKey,
+    required this._anonKey,
     this.bucket = 'eventory',
     http.Client? client,
     this.timeout = const Duration(seconds: 30),
   }) : _projectUrl = projectUrl.replaceAll(RegExp(r'(/rest/v1)?/*$'), ''),
-       _anonKey = anonKey,
        _client = client ?? http.Client();
 
   final String _projectUrl;

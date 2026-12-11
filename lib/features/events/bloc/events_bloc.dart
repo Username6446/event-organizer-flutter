@@ -18,13 +18,10 @@ part 'events_state.dart';
 /// стан відкочується і показується повідомлення.
 class EventsBloc extends Bloc<EventsEvent, EventsState> {
   EventsBloc({
-    required EventRepository events,
-    required GuestRepository guests,
-    required TaskRepository tasks,
-  }) : _events = events,
-       _guests = guests,
-       _tasks = tasks,
-       super(const EventsState()) {
+    required this._events,
+    required this._guests,
+    required this._tasks,
+  }) : super(const EventsState()) {
     on<EventsLoadRequested>(_onLoadRequested);
     on<EventStored>(_onEventStored);
     on<EventDeleted>(_onEventDeleted);

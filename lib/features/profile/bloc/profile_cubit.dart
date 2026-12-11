@@ -19,13 +19,11 @@ part 'profile_state.dart';
 /// (колекція `users`).
 class ProfileCubit extends Cubit<ProfileState> {
   ProfileCubit({
-    required AuthRepository repository,
-    required UserProfileRepository profiles,
+    required this._repository,
+    required this._profiles,
     required AppUser initialUser,
-  }) : _repository = repository,
-       _profiles = profiles,
-       super(ProfileState(user: initialUser)) {
-    _subscription = repository.userChanges().listen((user) {
+  }) : super(ProfileState(user: initialUser)) {
+    _subscription = _repository.userChanges().listen((user) {
       // null приходить під час виходу — екран профілю тоді вже закривається.
       if (user != null) {
         emit(state.copyWith(user: user, failure: state.failure));

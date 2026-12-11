@@ -20,10 +20,7 @@ typedef Json = Map<String, dynamic>;
 /// Ідентифікатор користувача береться в момент звернення до бази через
 /// [currentUid], тому один набір репозиторіїв працює для різних сесій.
 class FirestorePaths {
-  FirestorePaths({
-    required this.firestore,
-    required String? Function() currentUid,
-  }) : _currentUid = currentUid;
+  FirestorePaths({required this.firestore, required this._currentUid});
 
   final FirebaseFirestore firestore;
   final String? Function() _currentUid;
