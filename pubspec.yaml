@@ -44,6 +44,9 @@ dependencies:
   # Лабораторна №5: керування станом (BLoC) і локальне сховище.
   flutter_bloc: ^9.1.1
   shared_preferences: ^2.5.3
+  cloud_firestore: ^7.2.0
+  http: ^1.7.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

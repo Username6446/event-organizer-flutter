@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/services/analytics_service.dart';
+import '../../core/services/error_reporter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/snackbar.dart';
@@ -15,6 +18,7 @@ import '../events/events_screen.dart';
 import '../guests/guests_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/bloc/profile_cubit.dart';
+import '../profile/data/user_profile_repository.dart';
 import '../profile/profile_screen.dart';
 import '../tasks/tasks_screen.dart';
 
@@ -71,6 +75,21 @@ class _MainShellState extends State<MainShell> {
     _analytics.logScreenView(_items[_selectedIndex].screenName);
     // Завантаження спискових даних для нового користувача.
     context.read<EventsBloc>().add(const EventsLoadRequested());
+    unawaited(_syncProfile());
+  }
+
+  /// Гарантує, що в Firestore є документ профілю поточного користувача.
+  Future<void> _syncProfile() async {
+    final profiles = context.read<UserProfileRepository>();
+    try {
+      await profiles.saveProfile(widget.user);
+    } catch (error, stackTrace) {
+      await ErrorReporter.recordError(
+        error,
+        stackTrace,
+        reason: 'profile_sync',
+      );
+    }
   }
 
   void _select(int index) {
@@ -110,6 +129,7 @@ class _MainShellState extends State<MainShell> {
     return BlocProvider(
       create: (context) => ProfileCubit(
         repository: context.read<AuthRepository>(),
+        profiles: context.read<UserProfileRepository>(),
         initialUser: widget.user,
       ),
       child: BlocListener<EventsBloc, EventsState>(

@@ -9,15 +9,18 @@ import 'package:event_organizer/models/event_model.dart';
 import 'package:event_organizer/models/guest_model.dart';
 import 'package:event_organizer/models/task_model.dart';
 
-/// Репозиторій, що не може зберегти зміни (для перевірки відкату стану).
+/// Репозиторій, що не може зберегти завдання (для перевірки відкату стану).
 class _FailingRepository extends InMemoryEventRepository {
   _FailingRepository() : super(latency: Duration.zero);
 
   @override
-  Future<EventModel> updateEvent(EventModel event) async {
+  Future<void> saveTask(String eventId, TaskModel task) async {
     throw const EventRepositoryException('Сервер недоступний');
   }
 }
+
+EventsBloc _blocOver(InMemoryEventRepository repository) =>
+    EventsBloc(events: repository, guests: repository, tasks: repository);
 
 void main() {
   late EventsBloc bloc;
@@ -38,7 +41,7 @@ void main() {
   );
 
   setUp(() {
-    bloc = EventsBloc(InMemoryEventRepository(latency: Duration.zero));
+    bloc = _blocOver(InMemoryEventRepository(latency: Duration.zero));
   });
 
   tearDown(() => bloc.close());
@@ -59,7 +62,7 @@ void main() {
     expect(loaded.events.length, MockData.events.length);
   });
 
-  test('EventCreated додає подію і показує повідомлення', () async {
+  test('EventStored додає нову подію і показує повідомлення', () async {
     await load();
     final event = EventModel(
       id: 'new',
@@ -70,10 +73,30 @@ void main() {
       gradient: AppColors.gradientBlue,
     );
 
-    final state = await dispatch(EventCreated(event), (s) => s.message != null);
+    final state = await dispatch(
+      EventStored(event, isNew: true),
+      (s) => s.message != null,
+    );
 
     expect(state.eventById('new')?.title, 'Тестова подія');
     expect(state.message, 'Подію «Тестова подія» створено');
+  });
+
+  test('EventStored зберігає гостей і завдання під час редагування', () async {
+    await load();
+    final before = bloc.state.eventById('e3')!;
+    final edited = before.copyWith(title: 'Нова назва', guests: [], tasks: []);
+
+    final state = await dispatch(
+      EventStored(edited, isNew: false),
+      (s) => s.message != null,
+    );
+
+    final after = state.eventById('e3')!;
+    expect(after.title, 'Нова назва');
+    expect(after.guests.length, before.guests.length);
+    expect(after.tasks.length, before.tasks.length);
+    expect(state.message, 'Зміни в події збережено');
   });
 
   test('EventDeleted видаляє подію', () async {
@@ -145,7 +168,7 @@ void main() {
 
   test('помилка репозиторію відкочує зміну та показує повідомлення', () async {
     await bloc.close();
-    bloc = EventsBloc(_FailingRepository());
+    bloc = _blocOver(_FailingRepository());
     await load();
     final before = bloc.state.eventById('e3')!.tasksDone;
 

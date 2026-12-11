@@ -9,10 +9,8 @@ import 'auth_repository.dart';
 
 /// Реалізація [AuthRepository] на Firebase Authentication.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({
-    required this._analytics,
-    FirebaseAuth? auth,
-  }) : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthRepository({required this._analytics, FirebaseAuth? auth})
+    : _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
   final AnalyticsService _analytics;
@@ -160,7 +158,11 @@ class FirebaseAuthRepository implements AuthRepository {
       }
       throw failure;
     } catch (error, stackTrace) {
-      await ErrorReporter.recordError(error, stackTrace, reason: 'auth_$action');
+      await ErrorReporter.recordError(
+        error,
+        stackTrace,
+        reason: 'auth_$action',
+      );
       throw AuthFailure.unknown;
     }
   }

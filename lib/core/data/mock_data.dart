@@ -4,7 +4,8 @@ import '../../models/task_model.dart';
 import '../theme/app_colors.dart';
 
 /// Тестові (hardcoded) дані: стартовий вміст репозиторію подій.
-/// У лабораторній №6 їх замінять дані з Cloud Firestore.
+/// У застосунку дані беруться з Cloud Firestore; MockData використовують
+/// тести та InMemoryEventRepository.
 abstract final class MockData {
   static GuestModel _guest(
     String id,

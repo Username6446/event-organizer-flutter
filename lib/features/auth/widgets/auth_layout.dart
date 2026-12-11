@@ -45,8 +45,9 @@ class AuthLayout extends StatelessWidget {
             return SafeArea(child: form);
           }
 
-          final panelWidth =
-              constraints.maxWidth >= AppBreakpoints.expanded ? 500.0 : 400.0;
+          final panelWidth = constraints.maxWidth >= AppBreakpoints.expanded
+              ? 500.0
+              : 400.0;
 
           return Row(
             children: [

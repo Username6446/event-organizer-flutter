@@ -83,12 +83,14 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('updateProfile:$displayName:$photoUrl');
     _throwIfNeeded();
     final user = _user!;
-    _emit(AppUser(
-      uid: user.uid,
-      email: user.email,
-      displayName: displayName,
-      photoUrl: photoUrl,
-    ));
+    _emit(
+      AppUser(
+        uid: user.uid,
+        email: user.email,
+        displayName: displayName,
+        photoUrl: photoUrl,
+      ),
+    );
   }
 
   @override

@@ -20,7 +20,9 @@ abstract final class Validators {
   /// Прізвище необов'язкове, але обмежене за довжиною.
   static String? lastName(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.length > 50) return 'Прізвище не може бути довшим за 50 символів';
+    if (trimmed.length > 50) {
+      return 'Прізвище не може бути довшим за 50 символів';
+    }
     return null;
   }
 

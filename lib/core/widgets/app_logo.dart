@@ -33,8 +33,8 @@ class AppLogo extends StatelessWidget {
         Text(
           'Eventory',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: onDark ? AppColors.onPrimary : AppColors.textPrimary,
-              ),
+            color: onDark ? AppColors.onPrimary : AppColors.textPrimary,
+          ),
         ),
       ],
     );

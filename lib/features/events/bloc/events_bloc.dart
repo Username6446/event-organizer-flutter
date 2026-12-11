@@ -8,19 +8,22 @@ import '../data/event_repository.dart';
 part 'events_event.dart';
 part 'events_state.dart';
 
-/// BLoC подій: завантаження списку та CRUD подій, гостей і завдань.
+/// BLoC подій: завантаження списку та зміни подій, гостей і завдань.
 ///
-/// Отримує [EventRepository] через конструктор (Dependency Injection),
-/// тому працює з інтерфейсом, а не з конкретним джерелом даних.
-/// Зміни показуються одразу (оптимістичне оновлення), а якщо репозиторій
-/// поверне помилку — стан відкочується і показується повідомлення.
+/// Отримує репозиторії через конструктор (Dependency Injection), тому
+/// працює з інтерфейсами, а не з Firestore напряму. Створення й редагування
+/// самої події виконує [EventFormBloc], а сюди надходить готовий результат
+/// ([EventStored]). Видалення, гості та завдання змінюються одразу
+/// (оптимістичне оновлення), а якщо хмарне сховище поверне помилку —
+/// стан відкочується і показується повідомлення.
 class EventsBloc extends Bloc<EventsEvent, EventsState> {
-  EventsBloc(EventRepository repository)
-    : _repository = repository,
-      super(const EventsState()) {
+  EventsBloc({
+    required this._events,
+    required this._guests,
+    required this._tasks,
+  }) : super(const EventsState()) {
     on<EventsLoadRequested>(_onLoadRequested);
-    on<EventCreated>(_onEventCreated);
-    on<EventUpdated>(_onEventUpdated);
+    on<EventStored>(_onEventStored);
     on<EventDeleted>(_onEventDeleted);
     on<GuestSaved>(_onGuestSaved);
     on<GuestStatusChanged>(_onGuestStatusChanged);
@@ -30,7 +33,9 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
     on<TaskDeleted>(_onTaskDeleted);
   }
 
-  final EventRepository _repository;
+  final EventRepository _events;
+  final GuestRepository _guests;
+  final TaskRepository _tasks;
 
   static const _saveError = 'Не вдалося зберегти зміни. Спробуйте ще раз.';
 
@@ -38,44 +43,43 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
     EventsLoadRequested event,
     Emitter<EventsState> emit,
   ) async {
-    emit(state.copyWith(status: EventsStatus.loading));
+    // Список очищується, щоб після зміни користувача не лишалися чужі події.
+    emit(state.copyWith(status: EventsStatus.loading, events: const []));
     try {
-      final events = await _repository.fetchEvents();
+      final events = await _events.fetchEvents();
       emit(state.copyWith(status: EventsStatus.success, events: events));
-    } catch (_) {
+    } catch (error) {
       emit(
         state.copyWith(
           status: EventsStatus.failure,
-          errorMessage: 'Не вдалося завантажити події. Спробуйте ще раз.',
+          errorMessage: error is EventRepositoryException
+              ? error.message
+              : 'Не вдалося завантажити події. Спробуйте ще раз.',
         ),
       );
     }
   }
 
-  Future<void> _onEventCreated(
-    EventCreated event,
-    Emitter<EventsState> emit,
-  ) async {
-    final created = event.event;
-    emit(state.copyWith(events: [...state.events, created]));
-    try {
-      await _repository.createEvent(created);
-      emit(state.withMessage('Подію «${created.title}» створено'));
-    } catch (error) {
-      emit(
-        state
-            .copyWith(events: _without(state.events, created.id))
-            .withMessage(_errorText(error)),
-      );
-    }
-  }
-
-  Future<void> _onEventUpdated(EventUpdated event, Emitter<EventsState> emit) {
-    return _changeEvent(
-      event.event.id,
-      (_) => event.event,
-      emit,
-      successMessage: 'Зміни в події збережено',
+  void _onEventStored(EventStored event, Emitter<EventsState> emit) {
+    final stored = event.event;
+    final exists = state.eventById(stored.id) != null;
+    // Гості й завдання не входять до форми події — беремо їх зі стану.
+    final events = exists
+        ? [
+            for (final e in state.events)
+              e.id == stored.id
+                  ? stored.copyWith(guests: e.guests, tasks: e.tasks)
+                  : e,
+          ]
+        : [...state.events, stored];
+    emit(
+      state
+          .copyWith(events: events)
+          .withMessage(
+            event.isNew
+                ? 'Подію «${stored.title}» створено'
+                : 'Зміни в події збережено',
+          ),
     );
   }
 
@@ -88,7 +92,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
 
     emit(state.copyWith(events: _without(state.events, deleted.id)));
     try {
-      await _repository.deleteEvent(deleted.id);
+      await _events.deleteEvent(deleted.id);
       emit(state.withMessage('Подію «${deleted.title}» видалено'));
     } catch (error) {
       emit(
@@ -112,6 +116,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
         );
       },
       emit,
+      persist: () => _guests.saveGuest(event.eventId, guest),
       successMessage: 'Гостя «${guest.name}» збережено',
     );
   }
@@ -120,15 +125,26 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
     GuestStatusChanged event,
     Emitter<EventsState> emit,
   ) {
+    final stored = state.eventById(event.eventId);
+    GuestModel? changed;
+    for (final guest in stored?.guests ?? const <GuestModel>[]) {
+      if (guest.id == event.guestId) {
+        changed = guest.copyWith(status: event.status);
+      }
+    }
+    if (changed == null) return Future.value();
+
+    final updatedGuest = changed;
     return _changeEvent(
       event.eventId,
       (current) => current.copyWith(
         guests: [
           for (final g in current.guests)
-            g.id == event.guestId ? g.copyWith(status: event.status) : g,
+            g.id == event.guestId ? updatedGuest : g,
         ],
       ),
       emit,
+      persist: () => _guests.saveGuest(event.eventId, updatedGuest),
     );
   }
 
@@ -139,6 +155,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
         guests: current.guests.where((g) => g.id != event.guestId).toList(),
       ),
       emit,
+      persist: () => _guests.deleteGuest(event.eventId, event.guestId),
       successMessage: 'Гостя видалено',
     );
   }
@@ -156,20 +173,31 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
         );
       },
       emit,
+      persist: () => _tasks.saveTask(event.eventId, task),
       successMessage: 'Завдання збережено',
     );
   }
 
   Future<void> _onTaskToggled(TaskToggled event, Emitter<EventsState> emit) {
+    final stored = state.eventById(event.eventId);
+    TaskModel? toggled;
+    for (final task in stored?.tasks ?? const <TaskModel>[]) {
+      if (task.id == event.taskId) {
+        toggled = task.copyWith(isCompleted: !task.isCompleted);
+      }
+    }
+    if (toggled == null) return Future.value();
+
+    final updatedTask = toggled;
     return _changeEvent(
       event.eventId,
       (current) => current.copyWith(
         tasks: [
-          for (final t in current.tasks)
-            t.id == event.taskId ? t.copyWith(isCompleted: !t.isCompleted) : t,
+          for (final t in current.tasks) t.id == event.taskId ? updatedTask : t,
         ],
       ),
       emit,
+      persist: () => _tasks.saveTask(event.eventId, updatedTask),
     );
   }
 
@@ -180,16 +208,18 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
         tasks: current.tasks.where((t) => t.id != event.taskId).toList(),
       ),
       emit,
+      persist: () => _tasks.deleteTask(event.eventId, event.taskId),
       successMessage: 'Завдання видалено',
     );
   }
 
   /// Спільна логіка зміни однієї події: оптимістичний emit, збереження
-  /// в репозиторії, відкат у разі помилки.
+  /// через [persist] (відповідний репозиторій), відкат у разі помилки.
   Future<void> _changeEvent(
     String eventId,
     EventModel Function(EventModel current) change,
     Emitter<EventsState> emit, {
+    required Future<void> Function() persist,
     String? successMessage,
   }) async {
     final current = state.eventById(eventId);
@@ -198,7 +228,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
     final updated = change(current);
     emit(state.copyWith(events: _replace(state.events, updated)));
     try {
-      await _repository.updateEvent(updated);
+      await persist();
       if (successMessage != null) emit(state.withMessage(successMessage));
     } catch (error) {
       emit(

@@ -35,43 +35,43 @@ class PasswordStrengthIndicator extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.m,
-      runSpacing: AppSpacing.s,
-      children: [
-        Wrap(
-          spacing: AppSpacing.m,
-          runSpacing: AppSpacing.xs,
-          children: [
-            _Rule(label: 'Мінімум 8 символів', passed: _hasMinLength),
-            _Rule(label: 'Містить цифру', passed: _hasDigit),
-            _Rule(label: 'Спецсимвол', passed: _hasSpecial),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Надійність: $label',
-              style: textTheme.labelSmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s),
-            for (var i = 0; i < 3; i++)
-              Container(
-                width: 48,
-                height: 4,
-                margin: const EdgeInsets.only(left: AppSpacing.xs),
-                decoration: BoxDecoration(
-                  color: i < score ? color : AppColors.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(2),
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.m,
+        runSpacing: AppSpacing.s,
+        children: [
+          Wrap(
+            spacing: AppSpacing.m,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _Rule(label: 'Мінімум 8 символів', passed: _hasMinLength),
+              _Rule(label: 'Містить цифру', passed: _hasDigit),
+              _Rule(label: 'Спецсимвол', passed: _hasSpecial),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Надійність: $label',
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.textSecondary,
                 ),
               ),
-          ],
-        ),
-      ],
+              const SizedBox(width: AppSpacing.s),
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 48,
+                  height: 4,
+                  margin: const EdgeInsets.only(left: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: i < score ? color : AppColors.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -90,7 +90,11 @@ class _Rule extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(passed ? Icons.check_circle : Icons.cancel, size: 16, color: color),
+        Icon(
+          passed ? Icons.check_circle : Icons.cancel,
+          size: 16,
+          color: color,
+        ),
         const SizedBox(width: AppSpacing.xs),
         Text(
           label,

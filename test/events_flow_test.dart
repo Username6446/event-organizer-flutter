@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:event_organizer/app.dart';
-import 'package:event_organizer/core/services/analytics_service.dart';
-import 'package:event_organizer/features/events/data/in_memory_event_repository.dart';
 import 'package:event_organizer/features/settings/data/settings_repository.dart';
 import 'package:event_organizer/models/app_user.dart';
 
 import 'fakes/fake_auth_repository.dart';
+import 'fakes/test_app.dart';
 
 /// Сценарії роботи зі списками та CRUD через інтерфейс.
 void main() {
@@ -27,11 +25,9 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
-      EventOrganizerApp(
+      buildTestApp(
         authRepository: FakeAuthRepository(initialUser: user),
-        eventRepository: InMemoryEventRepository(latency: Duration.zero),
         settingsRepository: SettingsRepository(prefs),
-        analytics: AnalyticsService.disabled(),
       ),
     );
     await tester.pumpAndSettle();
