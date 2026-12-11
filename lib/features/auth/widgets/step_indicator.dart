@@ -40,8 +40,9 @@ class StepIndicator extends StatelessWidget {
               : Text(
                   '${i + 1}',
                   style: textTheme.labelSmall?.copyWith(
-                    color:
-                        isActive ? AppColors.onPrimary : AppColors.textSecondary,
+                    color: isActive
+                        ? AppColors.onPrimary
+                        : AppColors.textSecondary,
                   ),
                 ),
         ),

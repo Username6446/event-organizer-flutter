@@ -8,21 +8,19 @@ Flutter Web застосунок для планування невеликих 
 
 ## Стан
 
-**Лабораторна робота №5** — робота з локальними даними та керування станом:
+**Лабораторна робота №6** — синхронізація даних із хмарою, файли та медіа:
 
-- керування станом через **BLoC** (`flutter_bloc`): `LoginBloc` (вхід і реєстрація),
-  `AuthSessionCubit` (сесія), `ProfileCubit` (профіль), `EventsBloc` (завантаження
-  списків і CRUD подій, гостей, завдань), `SettingsCubit` (налаштування);
-- шаблон Repository: `EventRepository` → `InMemoryEventRepository` (захардкоджені дані),
-  залежності передаються через `RepositoryProvider`;
-- нові екрани: «Події» (сітка/список на слівері, пошук, фільтр за статусом, сортування),
-  сторінка події з вкладками «Гості», «Завдання», «Інформація», форма створення та
-  редагування події, діалоги гостя й завдання, загальні списки гостей і завдань;
-- локальне сховище `shared_preferences`: сортування, фільтр і вигляд списку подій,
-  налаштування в профілі, email для «Запам'ятати мене» (на Web — localStorage).
+- **Cloud Firestore**: профіль `users/{uid}`, події `users/{uid}/events/{id}` з вкладеними
+  колекціями `guests` і `tasks`; правила доступу — `firestore.rules` (лише власник);
+- репозиторії `EventRepository`, `GuestRepository`, `TaskRepository`, `UserProfileRepository`
+  (реалізації на Firestore та в пам'яті для тестів);
+- менеджери стану BLoC: `EventsBloc`, `EventFormBloc` (створення й редагування події зі станами
+  Creating/Success/Error), `UploadCubit` (завантаження файлів);
+- **Supabase Storage** (REST, пакет `http`): завантаження обкладинок подій та аватарів профілю
+  (`image_picker`), політики — `supabase/storage_policies.sql`.
 
-Попередні етапи: Лаба №4 — автентифікація Firebase, профіль, Analytics і Sentry;
-Лаба №3 — інтерфейс без бізнес-логіки, адаптивна навігація.
+Попередні етапи: Лаба №5 — екрани, списки, BLoC і SharedPreferences; Лаба №4 — автентифікація
+Firebase, профіль, Analytics і Sentry; Лаба №3 — інтерфейс без бізнес-логіки.
 
 ## Запуск
 
@@ -31,8 +29,12 @@ flutter pub get
 flutter run -d chrome --dart-define-from-file=env.json
 ```
 
-`env.json` не комітиться. Створіть його з шаблону `env.example.json` і вставте
-DSN свого проєкту Sentry. Без цього файлу застосунок працює, але Sentry вимкнено.
+`env.json` не комітиться. Створіть його з шаблону `env.example.json`: DSN проєкту Sentry та
+`SUPABASE_URL` / `SUPABASE_ANON_KEY` проєкту Supabase. Без Sentry застосунок працює (Sentry
+вимкнено), а без ключів Supabase не працює лише завантаження файлів.
+
+Правила Firestore: `firebase deploy --only firestore:rules` (або вставити `firestore.rules`
+у Firebase Console → Firestore Database → Rules).
 
 Конфігурація Firebase — `lib/firebase_options.dart` (згенеровано `flutterfire configure`).
 
@@ -53,9 +55,10 @@ lib/
 ├── app.dart                  # MaterialApp, тема, AuthGate, спостерігач Analytics
 ├── firebase_options.dart     # згенеровано FlutterFire CLI
 ├── core/
-│   ├── config/               # AppConfig (SENTRY_DSN з --dart-define)
+│   ├── config/               # AppConfig (SENTRY_DSN, SUPABASE_* з --dart-define)
 │   ├── data/                 # MockData — стартові події з гостями й завданнями
 │   ├── services/             # AnalyticsService, ErrorReporter (Sentry)
+│   ├── storage/              # StorageRepository, SupabaseStorageRepository (REST)
 │   ├── theme/                # кольори, відступи, тема
 │   ├── utils/                # валідатори, форматування дат, SnackBar
 │   └── widgets/              # перевикористовувані віджети
@@ -70,15 +73,20 @@ lib/
     │   └── forgot_password_screen.dart
     ├── shell/                # оболонка з навігацією
     ├── home/                 # дашборд
-    ├── events/               # список, деталі, форма; bloc/ (EventsBloc), data/, widgets/
+    ├── events/               # список, деталі, форма; bloc/ (EventsBloc, EventFormBloc), data/ (Firestore*), widgets/
+    ├── media/                # UploadCubit, вибір зображення (image_picker)
     ├── guests/               # загальний список гостей
     ├── tasks/                # загальний список завдань
     ├── settings/             # SettingsCubit, SettingsRepository (SharedPreferences)
     └── profile/              # профіль, вибір фото, зміна пароля, налаштування; bloc/ (ProfileCubit)
 test/
-├── fakes/                    # FakeAuthRepository (тести без Firebase)
+├── fakes/                    # FakeAuthRepository, FakeStorageRepository, buildTestApp
 ├── auth_flow_test.dart       # сценарії входу, реєстрації, профілю
 ├── events_bloc_test.dart     # завантаження та CRUD у EventsBloc
+├── event_form_bloc_test.dart # створення/редагування події (стани Creating/Success/Error)
+├── firestore_mapper_test.dart# модель ↔ документ Firestore
+├── supabase_storage_test.dart# REST-завантаження (MockClient)
+├── upload_cubit_test.dart    # UploadCubit
 ├── events_flow_test.dart     # списки, фільтр, гість, форма події (віджет-тести)
 ├── settings_test.dart        # SettingsCubit і SharedPreferences
 ├── validators_test.dart
@@ -88,4 +96,5 @@ test/
 ## Залежності
 
 `firebase_core`, `firebase_auth`, `firebase_analytics`, `sentry_flutter`,
-`flutter_bloc`, `shared_preferences`, `flutter_localizations`.
+`flutter_bloc`, `shared_preferences`, `flutter_localizations`, `cloud_firestore`, `http`,
+`image_picker`.

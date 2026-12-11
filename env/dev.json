@@ -1,0 +1,6 @@
+{
+  "APP_ENV": "development",
+  "APP_NAME": "Eventory DEV",
+  "ENABLE_LOGGING": "true",
+  "SUPABASE_BUCKET": "eventory"
+}

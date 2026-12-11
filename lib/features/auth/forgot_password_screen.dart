@@ -37,8 +37,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   static const _steps = ['Email', 'Перевірка пошти'];
 
   final _formKey = GlobalKey<FormState>();
-  late final _emailController =
-      TextEditingController(text: widget.initialEmail);
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
 
   bool _emailSent = false;
   bool _isLoading = false;
@@ -95,9 +96,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _changeEmail() => setState(() {
-        _emailSent = false;
-        _formError = null;
-      });
+    _emailSent = false;
+    _formError = null;
+  });
 
   void _backToLogin() => Navigator.of(context).pop();
 
@@ -221,7 +222,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       // Firebase не повідомляє, чи існує акаунт (захист від перебору
       // адрес), тому формулювання нейтральне.
       InfoBanner(
-        message: 'Якщо акаунт з адресою $_maskedEmail існує, '
+        message:
+            'Якщо акаунт з адресою $_maskedEmail існує, '
             'лист уже надіслано',
       ),
       const SizedBox(height: AppSpacing.l),

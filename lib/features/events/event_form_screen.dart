@@ -4,11 +4,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/id_generator.dart';
+import '../../core/utils/snackbar.dart';
 import '../../core/utils/ua_date_format.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/section_card.dart';
 import '../../models/event_model.dart';
+import '../media/bloc/upload_cubit.dart';
+import '../media/pick_image.dart';
+import 'bloc/event_form_bloc.dart';
 import 'bloc/events_bloc.dart';
 import 'event_validators.dart';
 
@@ -16,7 +20,9 @@ import 'event_validators.dart';
 ///
 /// Один екран для обох режимів: якщо передано [event] — редагування.
 /// Поля форми — ефемерний стан екрана; після натискання «Зберегти»
-/// екран надсилає в [EventsBloc] подію EventCreated або EventUpdated.
+/// екран надсилає в [EventFormBloc] запит на створення чи оновлення і
+/// закривається лише після успішного запису в Firestore. Файл обкладинки
+/// вантажить [UploadCubit] у хмарне сховище, у форму потрапляє посилання.
 class EventFormScreen extends StatefulWidget {
   const EventFormScreen({super.key, this.event});
 
@@ -119,12 +125,12 @@ class _EventFormScreenState extends State<EventFormScreen> {
       _time.minute,
     );
     final coverUrl = _coverController.text.trim();
-    final bloc = context.read<EventsBloc>();
+    final bloc = context.read<EventFormBloc>();
     final initial = _initial;
 
     if (initial == null) {
       bloc.add(
-        EventCreated(
+        EventCreateRequested(
           EventModel(
             id: IdGenerator.next('event'),
             title: _titleController.text.trim(),
@@ -143,7 +149,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
       );
     } else {
       bloc.add(
-        EventUpdated(
+        EventUpdateRequested(
           initial.copyWith(
             title: _titleController.text.trim(),
             category: _category,
@@ -162,17 +168,78 @@ class _EventFormScreenState extends State<EventFormScreen> {
         ),
       );
     }
-    Navigator.of(context).pop();
+  }
+
+  /// Вибір файлу обкладинки та його завантаження в хмарне сховище.
+  Future<void> _pickCoverFile() async {
+    final uploads = context.read<UploadCubit>();
+    final picked = await pickImageFromDevice();
+    if (picked == null) return;
+    await uploads.upload(
+      bytes: picked.bytes,
+      fileName: picked.name,
+      folder: 'covers',
+    );
+  }
+
+  /// Файл завантажено: посилання потрапляє в поле й на попередній перегляд.
+  void _onUploadState(BuildContext context, UploadState state) {
+    switch (state.status) {
+      case UploadStatus.success:
+        setState(() {
+          _coverController.text = state.url!;
+          _coverPreview = state.url;
+        });
+        showAppSnackBar(context, 'Зображення завантажено');
+      case UploadStatus.failure:
+        showAppSnackBar(context, state.message ?? 'Не вдалося завантажити');
+      case UploadStatus.idle:
+      case UploadStatus.uploading:
+        break;
+    }
+  }
+
+  /// Реакція на результат збереження: успіх закриває форму, помилка
+  /// показується повідомленням і дає змогу спробувати ще раз.
+  void _onFormState(BuildContext context, EventFormState state) {
+    switch (state) {
+      case EventCreateSuccess(:final event):
+        context.read<EventsBloc>().add(EventStored(event, isNew: true));
+        Navigator.of(context).pop();
+      case EventUpdateSuccess(:final event):
+        context.read<EventsBloc>().add(EventStored(event, isNew: false));
+        Navigator.of(context).pop();
+      case EventCreateError(:final message):
+        showAppSnackBar(context, message);
+      case EventUpdateError(:final message):
+        showAppSnackBar(context, message);
+      case EventFormInitial():
+      case EventCreating():
+      case EventUpdating():
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final saving = context.select((EventFormBloc bloc) => bloc.state.isBusy);
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<EventFormBloc, EventFormState>(listener: _onFormState),
+        BlocListener<UploadCubit, UploadState>(listener: _onUploadState),
+      ],
+      child: _buildScaffold(saving),
+    );
+  }
+
+  Widget _buildScaffold(bool saving) {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Редагування події' : 'Нова подія'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: saving ? null : () => Navigator.of(context).pop(),
             child: const Text('Скасувати'),
           ),
           const SizedBox(width: AppSpacing.s),
@@ -181,6 +248,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
             child: AppButton(
               label: _isEditing ? 'Зберегти' : 'Створити подію',
               icon: Icons.check,
+              isLoading: saving,
               onPressed: _save,
             ),
           ),
@@ -342,7 +410,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
 
     return SectionCard(
       title: 'Обкладинка події',
-      subtitle: 'Градієнт або власне зображення за HTTPS-посиланням',
+      subtitle: 'Градієнт, файл із компʼютера або HTTPS-посилання',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -414,6 +482,8 @@ class _EventFormScreenState extends State<EventFormScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.m),
+          _buildUploadButton(),
+          const SizedBox(height: AppSpacing.m),
           AppTextField(
             label: 'Посилання на зображення',
             hint: 'https://…',
@@ -421,9 +491,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
             controller: _coverController,
             keyboardType: TextInputType.url,
             validator: EventValidators.coverUrl,
-            helperText:
-                'Необовʼязково. Завантаження файлів — у наступній '
-                'лабораторній роботі',
+            helperText: 'Необовʼязково. Після завантаження файлу тут зʼявиться посилання',
             suffix: IconButton(
               tooltip: 'Показати',
               icon: const Icon(Icons.visibility),
@@ -432,6 +500,21 @@ class _EventFormScreenState extends State<EventFormScreen> {
             onFieldSubmitted: (_) => _applyCoverUrl(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildUploadButton() {
+    return BlocBuilder<UploadCubit, UploadState>(
+      buildWhen: (previous, current) =>
+          previous.isUploading != current.isUploading,
+      builder: (context, state) => AppButton(
+        label: state.isUploading ? 'Завантаження…' : 'Завантажити зображення',
+        icon: Icons.upload_file,
+        variant: AppButtonVariant.tonal,
+        expanded: true,
+        isLoading: state.isUploading,
+        onPressed: _pickCoverFile,
       ),
     );
   }

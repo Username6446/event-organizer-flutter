@@ -45,14 +45,12 @@ class AppButton extends StatelessWidget {
   final Color? foregroundColor;
 
   ButtonStyle get _style => ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(64, 40)),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 24),
-        ),
-        foregroundColor: foregroundColor == null
-            ? null
-            : WidgetStatePropertyAll(foregroundColor),
-      );
+    minimumSize: const WidgetStatePropertyAll(Size(64, 40)),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 24)),
+    foregroundColor: foregroundColor == null
+        ? null
+        : WidgetStatePropertyAll(foregroundColor),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -63,44 +61,52 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : icon == null
-            ? null
-            : Icon(icon, size: 18);
+        ? null
+        : Icon(icon, size: 18);
     final onPressed = isLoading ? null : this.onPressed;
     final text = Text(label);
 
     final Widget button = switch (variant) {
-      AppButtonVariant.filled => iconWidget == null
-          ? FilledButton(onPressed: onPressed, style: _style, child: text)
-          : FilledButton.icon(
-              onPressed: onPressed,
-              style: _style,
-              icon: iconWidget,
-              label: text,
-            ),
-      AppButtonVariant.tonal => iconWidget == null
-          ? FilledButton.tonal(onPressed: onPressed, style: _style, child: text)
-          : FilledButton.tonalIcon(
-              onPressed: onPressed,
-              style: _style,
-              icon: iconWidget,
-              label: text,
-            ),
-      AppButtonVariant.outlined => iconWidget == null
-          ? OutlinedButton(onPressed: onPressed, style: _style, child: text)
-          : OutlinedButton.icon(
-              onPressed: onPressed,
-              style: _style,
-              icon: iconWidget,
-              label: text,
-            ),
-      AppButtonVariant.text => iconWidget == null
-          ? TextButton(onPressed: onPressed, style: _style, child: text)
-          : TextButton.icon(
-              onPressed: onPressed,
-              style: _style,
-              icon: iconWidget,
-              label: text,
-            ),
+      AppButtonVariant.filled =>
+        iconWidget == null
+            ? FilledButton(onPressed: onPressed, style: _style, child: text)
+            : FilledButton.icon(
+                onPressed: onPressed,
+                style: _style,
+                icon: iconWidget,
+                label: text,
+              ),
+      AppButtonVariant.tonal =>
+        iconWidget == null
+            ? FilledButton.tonal(
+                onPressed: onPressed,
+                style: _style,
+                child: text,
+              )
+            : FilledButton.tonalIcon(
+                onPressed: onPressed,
+                style: _style,
+                icon: iconWidget,
+                label: text,
+              ),
+      AppButtonVariant.outlined =>
+        iconWidget == null
+            ? OutlinedButton(onPressed: onPressed, style: _style, child: text)
+            : OutlinedButton.icon(
+                onPressed: onPressed,
+                style: _style,
+                icon: iconWidget,
+                label: text,
+              ),
+      AppButtonVariant.text =>
+        iconWidget == null
+            ? TextButton(onPressed: onPressed, style: _style, child: text)
+            : TextButton.icon(
+                onPressed: onPressed,
+                style: _style,
+                icon: iconWidget,
+                label: text,
+              ),
     };
 
     return expanded ? SizedBox(width: double.infinity, child: button) : button;

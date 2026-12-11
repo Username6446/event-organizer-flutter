@@ -35,46 +35,44 @@ class AuthFailure implements Exception {
   factory AuthFailure.fromFirebase(FirebaseAuthException e) {
     return switch (e.code) {
       'invalid-email' => const AuthFailure(
-          'Некоректний формат електронної пошти',
-          field: AuthField.email,
-        ),
+        'Некоректний формат електронної пошти',
+        field: AuthField.email,
+      ),
       'user-disabled' => const AuthFailure(
-          'Цей обліковий запис заблоковано',
-          field: AuthField.email,
-        ),
+        'Цей обліковий запис заблоковано',
+        field: AuthField.email,
+      ),
       'user-not-found' ||
       'wrong-password' ||
       'invalid-credential' ||
-      'INVALID_LOGIN_CREDENTIALS' =>
-        const AuthFailure(
-          'Неправильний email або пароль',
-          field: AuthField.password,
-        ),
+      'INVALID_LOGIN_CREDENTIALS' => const AuthFailure(
+        'Неправильний email або пароль',
+        field: AuthField.password,
+      ),
       'email-already-in-use' => const AuthFailure(
-          'Акаунт із таким email уже існує',
-          field: AuthField.email,
-        ),
+        'Акаунт із таким email уже існує',
+        field: AuthField.email,
+      ),
       'weak-password' => const AuthFailure(
-          'Пароль надто простий. Використайте щонайменше 8 символів',
-          field: AuthField.password,
-        ),
+        'Пароль надто простий. Використайте щонайменше 8 символів',
+        field: AuthField.password,
+      ),
       'too-many-requests' => const AuthFailure(
-          'Забагато спроб. Зачекайте кілька хвилин і спробуйте знову',
-        ),
+        'Забагато спроб. Зачекайте кілька хвилин і спробуйте знову',
+      ),
       'network-request-failed' => const AuthFailure(
-          "Немає з'єднання з інтернетом. Перевірте мережу та спробуйте знову",
-        ),
+        "Немає з'єднання з інтернетом. Перевірте мережу та спробуйте знову",
+      ),
       'requires-recent-login' ||
       'user-token-expired' ||
-      'user-mismatch' =>
-        const AuthFailure(
-          'З міркувань безпеки потрібно увійти повторно',
-          requiresRecentLogin: true,
-        ),
+      'user-mismatch' => const AuthFailure(
+        'З міркувань безпеки потрібно увійти повторно',
+        requiresRecentLogin: true,
+      ),
       'operation-not-allowed' => const AuthFailure(
-          'Вхід через email і пароль вимкнено в налаштуваннях Firebase',
-          isUnexpected: true,
-        ),
+        'Вхід через email і пароль вимкнено в налаштуваннях Firebase',
+        isUnexpected: true,
+      ),
       _ => unknown,
     };
   }

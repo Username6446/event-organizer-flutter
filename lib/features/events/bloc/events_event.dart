@@ -11,18 +11,15 @@ final class EventsLoadRequested extends EventsEvent {
   const EventsLoadRequested();
 }
 
-/// Створити нову подію (ФВ 6).
-final class EventCreated extends EventsEvent {
-  const EventCreated(this.event);
+/// Подію вже збережено в хмарному сховищі (ФВ 6): додати або замінити її
+/// у списку. Зберігає подію [EventFormBloc], а сюди приходить результат.
+final class EventStored extends EventsEvent {
+  const EventStored(this.event, {required this.isNew});
 
   final EventModel event;
-}
 
-/// Зберегти зміни параметрів події (ФВ 6).
-final class EventUpdated extends EventsEvent {
-  const EventUpdated(this.event);
-
-  final EventModel event;
+  /// true — подію створено, false — відредаговано.
+  final bool isNew;
 }
 
 /// Видалити подію разом із гостями та завданнями (ФВ 6).

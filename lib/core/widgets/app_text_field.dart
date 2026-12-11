@@ -118,8 +118,9 @@ class AppTextField extends StatelessWidget {
             helperMaxLines: 2,
             errorMaxLines: 2,
             filled: true,
-            fillColor:
-                locked ? AppColors.surfaceContainerHigh : AppColors.background,
+            fillColor: locked
+                ? AppColors.surfaceContainerHigh
+                : AppColors.background,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.m,
               vertical: 18,

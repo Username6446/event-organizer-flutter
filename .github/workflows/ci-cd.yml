@@ -1,0 +1,101 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, lab7]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Середовище збірки'
+        type: choice
+        options: [dev, prod]
+        default: prod
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+env:
+  FLUTTER_VERSION: '3.47.4'
+  # dev — для pull request та ручного запуску з вибором dev, prod — для main/lab7
+  APP_ENV_FILE: ${{ (github.event_name == 'pull_request' || inputs.environment == 'dev') && 'env/dev.json' || 'env/prod.json' }}
+
+jobs:
+  test:
+    name: Перевірки (analyze, test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Отримання коду
+        uses: actions/checkout@v4
+
+      - name: Встановлення Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Залежності
+        run: flutter pub get
+
+      - name: Статичний аналіз
+        run: flutter analyze
+
+      - name: Модульні та віджет-тести
+        run: flutter test
+
+  build-deploy:
+    name: Збірка Web і розгортання
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Отримання коду
+        uses: actions/checkout@v4
+
+      - name: Встановлення Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Залежності
+        run: flutter pub get
+
+      - name: Секретна конфігурація (env.json із Secrets)
+        env:
+          ENV_JSON: ${{ secrets.ENV_JSON }}
+        run: printf '%s' "$ENV_JSON" > env.json
+
+      - name: Збірка Flutter Web (${{ env.APP_ENV_FILE }})
+        run: >
+          flutter build web --release
+          --dart-define-from-file=${{ env.APP_ENV_FILE }}
+          --dart-define-from-file=env.json
+
+      - name: Збереження артефакту збірки
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: build/web
+          retention-days: 14
+
+      - name: Розгортання в Firebase Hosting (live)
+        if: github.event_name != 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: event-organizer-d83ff
+          channelId: live
+
+      - name: Розгортання попереднього перегляду (preview channel)
+        if: github.event_name == 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: event-organizer-d83ff

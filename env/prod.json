@@ -1,0 +1,6 @@
+{
+  "APP_ENV": "production",
+  "APP_NAME": "Eventory",
+  "ENABLE_LOGGING": "false",
+  "SUPABASE_BUCKET": "eventory"
+}

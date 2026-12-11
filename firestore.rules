@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Правила доступу Cloud Firestore для Eventory.
+//
+// Усі дані належать користувачеві й лежать у його гілці users/{uid}/...
+// Читати й змінювати їх може лише власник (request.auth.uid == uid),
+// тож чужі події, гості й завдання недоступні навіть за наявності акаунта.
+// Решта колекцій закрита: для них немає жодного правила allow.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Мінімальна перевірка полів події на сервері (дублює валідацію форми).
+    function validEvent(data, uid) {
+      return data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 60
+        && data.status in ['planned', 'completed', 'cancelled']
+        && data.maxGuests is number
+        && data.maxGuests >= 1
+        && data.maxGuests <= 500
+        && data.creatorId == uid;
+    }
+
+    // Профіль користувача: users/{uid}
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Події: users/{uid}/events/{eventId}
+      match /events/{eventId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validEvent(request.resource.data, uid);
+
+        // Гості події
+        match /guests/{guestId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid)
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.status in
+              ['invited', 'confirmed', 'declined'];
+        }
+
+        // Завдання події
+        match /tasks/{taskId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid)
+            && request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.isCompleted is bool;
+        }
+      }
+    }
+  }
+}

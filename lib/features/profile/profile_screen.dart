@@ -200,6 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final url = await showAvatarPickerDialog(
       context,
       initials: _savedUser.initials,
+      uploadFolder: 'avatars/${_savedUser.uid}',
       currentUrl: _photoUrl,
     );
     if (url != null && mounted) setState(() => _photoUrl = url);

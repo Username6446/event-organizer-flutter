@@ -7,7 +7,24 @@
 - Цільова платформа: **лише Web** (Chrome / Edge). Папок `android/`, `ios/` немає.
 - Flutter 3.47.4, Dart ^3.13.3. Матеріали лабораторних лежать у `docs/context`
   (методички та звіти) — це довідка, а не код.
-- Поточний етап: Лабораторна №5 (локальні дані та керування станом), гілка `lab5`.
+- Поточний етап: Лабораторна №6 (Cloud Firestore, файлове сховище Supabase Storage), гілка `lab6`.
+
+## Рішення для Лаби 6 (хмарне сховище та файли)
+
+- Дані — **Cloud Firestore**: `users/{uid}` (профіль), `users/{uid}/events/{eventId}`,
+  підколекції `guests` і `tasks`. Усе належить власнику, правила — `firestore.rules`.
+  Назви полів — зі специфікації Лаби 2 (`dateTime`, `coverImageUrl`, `creatorId`, `contactInfo`,
+  `assignedToName`); маппінг модель ↔ документ — `FirestoreMapper` (моделі без залежності від Firebase).
+- Репозиторії (інтерфейси в `event_repository.dart`): `EventRepository`, `GuestRepository`,
+  `TaskRepository`, `UserProfileRepository`, `StorageRepository`. Реалізації `Firestore*` у `main.dart`;
+  `InMemoryEventRepository` — для тестів. `uid` береться з `AuthRepository.currentUser` у `FirestorePaths`.
+- Менеджери стану: `EventsBloc` (список, видалення, гості, завдання; оптимістичні зміни з відкатом),
+  `EventFormBloc` (створення/редагування події: `EventCreating`/`EventCreateSuccess`/`EventCreateError`
+  та аналоги Update), `UploadCubit` (завантаження зображення). Результат форми потрапляє в `EventsBloc`
+  через `EventStored`.
+- Файли — **Supabase Storage** через REST (`http`): публічний bucket `eventory`, політики —
+  `supabase/storage_policies.sql`; ключі в `env.json` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+  Вибір файлу — `image_picker`. Firebase Storage не використовуємо (потрібен тариф Blaze).
 
 ## Рішення для Лаби 5 (за методичкою та макетами Лаби 2)
 
